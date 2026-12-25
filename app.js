@@ -3056,6 +3056,263 @@ function registerServiceWorker() {
     window.addEventListener('load', register, { once: true });
   }
 }
+/* ------------------------------ */
+/* 7c. Language toggle (EN / ES)  */
+/* ------------------------------ */
+
+/* ------------------------------ */
+/* 7c. Language toggle (EN / ES)  */
+/* ------------------------------ */
+
+const LANG_KEY = 'baruch-schedule-lang';
+const I18N_UI = {
+  en: {
+    brandName: 'Schedule',
+    brandSub: 'Baruch · Spring 2027',
+    nav: ['Week', 'By day', 'Calendar', 'Floors', 'Courses'],
+    todayJumpPrefix: 'Today',
+    weekTitle: 'Weekly view',
+    weekSub: 'Monday to Saturday, 8:30 AM to 2:30 PM. Tap a class to open its day.',
+    dayTitle: 'By day',
+    daySub: 'Pick a day to see its classes with time, floor and room.',
+    calTitle: 'Semester calendar',
+    calSub: 'Every day of Spring 2027: class days, free days, closed days, spring recess and finals. Change months and tap a day to see the details.',
+    calToday: 'Today',
+    calWeekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    calMilestones: 'Semester milestones',
+    calExportTitle: 'Take it to your calendar',
+    calExportText: 'Your classes, no-class days and a heads-up the night before, ready for your iPhone Calendar or Google Calendar.',
+    calExportBtn: 'Export .ics',
+    floorsTitle: 'Floors and rooms',
+    floorsSub: 'Your classes grouped by floor and, within each floor, by room. In-person classes are at Newman Vertical Campus.',
+    coursesTitle: 'Your courses',
+    installBtn: 'Install app',
+    backTop: 'Back to today',
+    noticeTitle: 'Class status',
+    nextDayTag: 'Tomorrow',
+    btnText: 'ES',
+    btnLabel: 'Switch language to Spanish',
+  },
+  es: {
+    brandName: 'Horario',
+    brandSub: 'Baruch · Primavera 2027',
+    nav: ['Semana', 'Por día', 'Calendario', 'Pisos', 'Cursos'],
+    todayJumpPrefix: 'Hoy',
+    weekTitle: 'Vista semanal',
+    weekSub: 'Lunes a sábado, 8:30 AM a 2:30 PM. Toca una clase para ver su día.',
+    dayTitle: 'Por día',
+    daySub: 'Elige un día para ver sus clases con hora, piso y salón.',
+    calTitle: 'Calendario del semestre',
+    calSub: 'Todos los días de Primavera 2027: días de clase, libres, cerrado, receso y finales. Cambia de mes y toca un día para ver los detalles.',
+    calToday: 'Hoy',
+    calWeekdays: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+    calMilestones: 'Fechas clave del semestre',
+    calExportTitle: 'Llévalo a tu calendario',
+    calExportText: 'Tus clases, días sin clase y recordatorios la noche anterior, listos para iPhone o Google Calendar.',
+    calExportBtn: 'Exportar .ics',
+    floorsTitle: 'Pisos y salones',
+    floorsSub: 'Tus clases agrupadas por piso y salón. Las presenciales son en Newman Vertical Campus.',
+    coursesTitle: 'Tus cursos',
+    installBtn: 'Instalar app',
+    backTop: 'Volver a hoy',
+    noticeTitle: 'Estado de clases',
+    nextDayTag: 'Mañana',
+    btnText: 'EN',
+    btnLabel: 'Cambiar idioma a inglés',
+  },
+};
+
+const DYNAMIC_MAP_ES = [
+  [/\bMonday\b/g, 'Lunes'],
+  [/\bTuesday\b/g, 'Martes'],
+  [/\bWednesday\b/g, 'Miércoles'],
+  [/\bThursday\b/g, 'Jueves'],
+  [/\bFriday\b/g, 'Viernes'],
+  [/\bSaturday\b/g, 'Sábado'],
+  [/\bSunday\b/g, 'Domingo'],
+  [/\bMon\b/g, 'Lun'],
+  [/\bTue\b/g, 'Mar'],
+  [/\bWed\b/g, 'Mié'],
+  [/\bThu\b/g, 'Jue'],
+  [/\bFri\b/g, 'Vie'],
+  [/\bSat\b/g, 'Sáb'],
+  [/\bSun\b/g, 'Dom'],
+  [/\bJanuary\b/g, 'Enero'],
+  [/\bFebruary\b/g, 'Febrero'],
+  [/\bMarch\b/g, 'Marzo'],
+  [/\bApril\b/g, 'Abril'],
+  [/\bMay\b/g, 'Mayo'],
+  [/\bJune\b/g, 'Junio'],
+  [/\bDecember\b/g, 'Diciembre'],
+  [/\bJan\b/g, 'Ene'],
+  [/\bApr\b/g, 'Abr'],
+  [/\bDec\b/g, 'Dic'],
+  [/\bNo classes today\b/gi, 'Hoy no hay clases'],
+  [/\bUpcoming start\b/gi, 'Inicio próximo'],
+  [/\bKey dates\b/gi, 'Fechas clave'],
+  [/\bHide dates\b/gi, 'Ocultar fechas'],
+  [/\bSpring 2027\b/g, 'Primavera 2027'],
+  [/\bCourses\b/gi, 'Cursos'],
+  [/\bClasses per week\b/gi, 'Clases por semana'],
+  [/\bDays with classes\b/gi, 'Días con clases'],
+  [/\bClass hours\b/gi, 'Horas de clase'],
+  [/\bdays and\b/gi, 'días y'],
+  [/\buntil\b/gi, 'para'],
+  [/\bClasses start\b/gi, 'Inicio de clases'],
+  [/\bNext key date\b/gi, 'Próxima fecha clave'],
+  [/\bSpring semester classes begin on\b/gi, 'Las clases del semestre empiezan el'],
+  [/\bThe semester starts on\b/gi, 'El semestre empieza el'],
+  [/\bTomorrow, ([^,]+), ([^,]+), you have no classes\./gi, 'Mañana, $1, $2, no tienes clases.'],
+  [/\bYour next class is on\b/gi, 'Tu próxima clase es el'],
+];
+
+function applyDynamicTranslation(lang) {
+  const selectors = [
+    '#todayWeekday',
+    '#todayDate',
+    '#todaySummary',
+    '#noticeBadge',
+    '#noticeToggleLabel',
+    '#noticePrimary',
+    '#nextDayTitle',
+    '#nextDayDetail',
+    '.notice__chip-label',
+    '.notice__chip-text',
+    '.today__empty-title',
+    '.today__empty-text',
+    '.stat__label',
+    '.week-head__label',
+    '.today__kicker',
+    '#liveCountdown',
+  ];
+
+  selectors.forEach((sel) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      if (!el.dataset.origText) {
+        el.dataset.origText = el.innerHTML;
+      }
+      if (lang === 'en') {
+        el.innerHTML = el.dataset.origText;
+        return;
+      }
+      let html = el.dataset.origText;
+      DYNAMIC_MAP_ES.forEach(([regex, replacement]) => {
+        html = html.replace(regex, replacement);
+      });
+      el.innerHTML = html;
+    });
+  });
+}
+
+function applyLanguage(lang, persist = false) {
+  const next = lang === 'es' ? 'es' : 'en';
+  const t = I18N_UI[next];
+  document.documentElement.lang = next;
+  document.documentElement.dataset.lang = next;
+
+  const setText = (sel, value) => {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = value;
+  };
+
+  setText('.brand__name', t.brandName);
+  setText('.brand__sub', t.brandSub);
+
+  document.querySelectorAll('.topnav a').forEach((link, i) => {
+    if (t.nav[i]) link.textContent = t.nav[i];
+  });
+
+  if (els.todayJumpLabel) {
+    els.todayJumpLabel.textContent = `${t.todayJumpPrefix} · ${MONTHS_SHORT[now.getMonth()]} ${now.getDate()}`;
+  }
+
+  const setSectionTitle = (id, text) => {
+    const h2 = document.getElementById(id);
+    if (!h2) return;
+    const num = h2.querySelector('.panel__num');
+    h2.innerHTML = num ? `${num.outerHTML}${text}` : text;
+  };
+
+  setSectionTitle('weekTitle', t.weekTitle);
+  setText('#week .panel__subtitle', t.weekSub);
+  setSectionTitle('dayTitle', t.dayTitle);
+  setText('#day .panel__subtitle', t.daySub);
+  setSectionTitle('calendarTitle', t.calTitle);
+  setText('#calendar .panel__subtitle', t.calSub);
+  setText('#calToday', t.calToday);
+
+  document.querySelectorAll('.cal-weekdays span').forEach((span, i) => {
+    if (t.calWeekdays[i]) span.textContent = t.calWeekdays[i];
+  });
+
+  setText('#calMilestonesTitle', t.calMilestones);
+  setText('#calExportTitle', t.calExportTitle);
+  setText('.cal-export__text', t.calExportText);
+
+  const exportBtn = document.getElementById('calExport');
+  if (exportBtn) {
+    const svg = exportBtn.querySelector('svg');
+    exportBtn.innerHTML = svg ? `${svg.outerHTML}${t.calExportBtn}` : t.calExportBtn;
+  }
+
+  setSectionTitle('floorsTitle', t.floorsTitle);
+  setText('#floors .panel__subtitle', t.floorsSub);
+  setSectionTitle('coursesTitle', t.coursesTitle);
+
+  const installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    const svg = installBtn.querySelector('svg');
+    installBtn.innerHTML = svg ? `${svg.outerHTML}${t.installBtn}` : t.installBtn;
+  }
+
+  const backTop = document.querySelector('.footer__top');
+  if (backTop) backTop.innerHTML = `${t.backTop} <span aria-hidden="true">↑</span>`;
+
+  const noticeTitle = document.getElementById('noticeTitle');
+  if (noticeTitle) {
+    const dot = noticeTitle.querySelector('.notice__dot');
+    noticeTitle.innerHTML = dot ? `${dot.outerHTML}${t.noticeTitle}` : t.noticeTitle;
+  }
+
+  const nextTag = document.querySelector('.nextday__tag');
+  if (nextTag) {
+    const svg = nextTag.querySelector('svg');
+    nextTag.innerHTML = svg ? `${svg.outerHTML}${t.nextDayTag}` : t.nextDayTag;
+  }
+
+  const langBtn = document.getElementById('langToggle');
+  if (langBtn) {
+    langBtn.textContent = t.btnText;
+    langBtn.setAttribute('aria-label', t.btnLabel);
+    langBtn.setAttribute('title', t.btnLabel);
+  }
+
+  applyDynamicTranslation(next);
+
+  if (persist) {
+    try {
+      localStorage.setItem(LANG_KEY, next);
+    } catch (e) { /* storage not available */ }
+  }
+}
+
+function initLanguage() {
+  let saved = 'en';
+  try {
+    saved = localStorage.getItem(LANG_KEY) || 'en';
+  } catch (e) { /* storage not available */ }
+
+  applyLanguage(saved);
+
+  const langBtn = document.getElementById('langToggle');
+  if (langBtn) {
+    langBtn.addEventListener('click', () => {
+      const current = document.documentElement.dataset.lang === 'es' ? 'es' : 'en';
+      applyLanguage(current === 'en' ? 'es' : 'en', true);
+      window.location.reload();
+    });
+  }
+}
 
 function init() {
   renderToday();
@@ -3070,6 +3327,7 @@ function init() {
   initCalendarState();
   renderCalendar();
   initTheme();
+  initLanguage();
   bindEvents();
   initTopnavSpy();
   initInstall();
